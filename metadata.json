@@ -1,0 +1,6 @@
+{
+  "name": "CSJMU Sahayak",
+  "description": "Smart Student Help Desk for CSJM University — instant answers, document checklists, and ticket tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
