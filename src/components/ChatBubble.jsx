@@ -61,11 +61,11 @@ function ChatBubble({ message }) {
 
         {message.fallback ? (
           <Link
-            to="/new-request"
-            className="mt-4 inline-flex items-center gap-2 bg-blue-600 text-white rounded-xl px-5 py-3 font-medium hover:bg-blue-700 transition-colors"
+            to={message.query ? '/new-request?q=' + encodeURIComponent(message.query) : '/new-request'}
+            className="mt-4 inline-flex items-center gap-2 bg-blue-600 text-white rounded-xl px-5 py-3 text-sm font-medium hover:bg-blue-700 transition-colors"
           >
             <FilePlus2 className="w-4 h-4" />
-            Create a support request
+            Raise a Request
           </Link>
         ) : (
           service && (

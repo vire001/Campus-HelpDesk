@@ -10,10 +10,12 @@ students.
 ## Stack
 
 React 19, Vite 8, React Router 7, Tailwind CSS v4 (wired through `@tailwindcss/vite`, so
-there is no `tailwind.config.js`), and lucide-react for icons.
+there is no `tailwind.config.js`), lucide-react for icons, and `@supabase/supabase-js` for
+shared Department Admin updates.
 
-There is no backend, no database, no authentication and no LLM. Everything runs in the
-browser and persists to `localStorage`.
+Student tickets persist in browser `localStorage`, while Department Admin info and login
+verification run through Supabase (with graceful fallback to static answers when Supabase
+environment variables are unset).
 
 ## Running locally
 
@@ -22,6 +24,11 @@ npm install
 npm run dev
 npm run build
 ```
+
+To enable the Department Admin Portal with Supabase:
+
+1. Open your Supabase project's **SQL Editor** and run `supabase/schema.sql`.
+2. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`).
 
 ## Routes
 
@@ -77,25 +84,22 @@ which is expected — live department data is meant to be authoritative.
 
 ## Department Admin Portal
 
-`/admin` is a department picker (BCA, B.Tech CSE, Scholarship Cell) with a Login button and
-intentionally no password, session or auth check. Selecting a department navigates to
+`/admin` prompts for Admin credentials verified via the `check_admin` Supabase RPC
+(default seeded credentials in `supabase/schema.sql`: `admin` / `@IAMADMIN@`). Once signed
+in, selecting a department (`BCA`, `B.Tech CSE`, `Scholarship Cell`) navigates to
 `/admin/dashboard?dept=<id>`.
 
 The dashboard is a single form with 9 fields: Department Name, Admission Start Date,
 Admission End Date, Admission Fee, Course Fee, Office Timing, Contact Number, Required
-Documents and Important Notice. Saving writes one record per department id. Opening the
-dashboard without a valid `?dept=` shows a "no department selected" state.
-
-There is **no access control**. Anyone who knows the URL can open `/admin` and overwrite
-what students see. That is acceptable for a demo, but this must not ship to real users
-without real authentication.
+Documents and Important Notice. Saving calls the `save_department` Supabase RPC, which
+re-checks admin credentials server-side before updating the `departments` table.
 
 ## Data storage
 
-| Key | Shape | Notes |
+| Store / Key | Shape | Notes |
 | --- | --- | --- |
-| `shd_tickets` | Array of `{ id, name, enrollment, category, description, status, createdAt }` | Seeded on first load with `CSJMU-2001` / `2002` / `2003` (Pending, In Progress, Completed) so ticket tracking demos instantly. New IDs are `CSJMU-` + `(2045 + count)`. New tickets start as `Pending`. Reads are sorted newest-first by `createdAt`. |
-| `shd_departments` | Object map keyed by department id (`bca`, `cse`, `scholarship-cell`) | Each value holds the 9 admin fields, coerced to strings |
+| `localStorage` (`shd_tickets`) | Array of `{ id, name, enrollment, category, description, status, createdAt }` | Seeded on first load with `CSJMU-2001` / `2002` / `2003` (Pending, In Progress, Completed) so ticket tracking demos instantly. New IDs are `CSJMU-` + `(2045 + count)`. New tickets start as `Pending`. Reads are sorted newest-first by `createdAt`. |
+| Supabase (`departments`) | Rows keyed by department id (`bca`, `cse`, `scholarship-cell`) | Read-only for `anon`; writes go exclusively through `save_department` RPC. |
 
 Every read and write in `src/lib/storage.js` and `src/lib/departments.js` is try/catch
 guarded, so unavailable or malformed storage degrades to an empty list or empty map rather
@@ -123,19 +127,18 @@ src/
   pages/                one file per route
 ```
 
-## Deployment
+## Deployment (Vercel)
 
-Deployed on Vercel with the Vite preset auto-detected: build command `npm run build`, output
-directory `dist`. `vercel.json` adds an SPA rewrite sending every path to `/index.html`.
-That rewrite is required because routing is client-side only — without it, refreshing or
-deep-linking a route like `/services/fee` would ask Vercel for a file that does not exist
-and return a 404.
+Deploy on Vercel with the Vite preset auto-detected: build command `npm run build`, output
+directory `dist`. `vercel.json` adds an SPA rewrite sending every path to `/index.html` so
+refreshing or deep-linking any route works without 404s.
+
+In Vercel **Project Settings → Environment Variables**, add:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
 
 ## Known limitations
 
-- Data is per-browser and per-device. Nothing is shared between users, staff edits are only
-  visible in the browser that made them, and clearing storage wipes everything.
-- The admin portal has no authentication whatsoever.
+- Student support tickets are stored per-browser in `localStorage` and are not synced across devices.
 - The assistant only matches keywords, so genuinely novel phrasing falls through to the
   support-request fallback.
-- 2 high-severity npm advisories remain in the scaffold's transitive dependency tree.

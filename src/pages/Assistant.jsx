@@ -79,7 +79,10 @@ function Assistant() {
           : {
               id: 'b' + turn,
               role: 'bot',
-              text: 'No information available for this query. Please contact the respective department.',
+              text: 'No information available for this query. Please contact the respective department or raise a request below.',
+              fallback: true,
+              query: text,
+              chips: suggestedQuestions(3).map((intent) => intent.question),
             }
         setTyping(false)
         setMessages((current) => [...current, reply])
@@ -99,8 +102,9 @@ function Assistant() {
         : {
             id: 'b' + turn,
             role: 'bot',
-            text: "I couldn't find that. Please create a support request.",
+            text: "I couldn't find that. Please raise a request below.",
             fallback: true,
+            query: text,
             chips: suggestedQuestions(3).map((intent) => intent.question),
           }
 

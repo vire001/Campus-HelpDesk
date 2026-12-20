@@ -24,12 +24,13 @@ function NewRequest() {
   const [searchParams] = useSearchParams()
   const requested = searchParams.get('category') || ''
   const prefilled = services.find((service) => service.name === requested)
+  const prefilledQuery = searchParams.get('q') || ''
 
   const [values, setValues] = useState({
     name: '',
     enrollment: '',
     category: prefilled ? prefilled.name : '',
-    description: '',
+    description: prefilledQuery,
   })
   const [errors, setErrors] = useState({})
   const [ticket, setTicket] = useState(null)
